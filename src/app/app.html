@@ -1,6 +1,19 @@
 <div class="container mt-5">
+  <!-- 
   <h2 class="mb-4">Órdenes de Producción</h2>
+  -->
 
+  <!-- AHORA -->
+  <h2 class="mb-4">Gestión de Salas de Reunión</h2>
+
+  <!-- un solo mensaje global                            -->
+  @if (mensajeGlobal) {
+    <div class="alert mt-2" [ngClass]="{ 'alert-success': !esError, 'alert-danger': esError }">
+      {{ mensajeGlobal }}
+    </div>
+  }
+
+  <!-- ANTES
   <div class="card mb-3 shadow" *ngFor="let orden of ordenes">
     <div class="card-header bg-primary text-white">
       {{ orden.producto }}
@@ -8,58 +21,138 @@
     <div class="card-body">
       <p>Cantidad: {{ orden.cantidad }}</p>
       <p>Capacidad: {{ orden.capacidadMaquina }}</p>
-
       <p>
         Estado:
-
-        <span
-          class="badge"
+        <span class="badge"
           [ngClass]="{
             'bg-secondary': orden.estado === 'pendiente',
             'bg-warning': orden.estado === 'en_proceso',
-            'bg-success': orden.estado === 'finalizada',
-          }"
-        >
+            'bg-success': orden.estado === 'finalizada'
+          }">
           {{ orden.estado }}
         </span>
       </p>
+      <p>Eficiencia: <strong>{{ orden.obtenerEficiencia() }}</strong></p>
+    </div>
+  </div>
+  -->
 
-      <p>
-        Eficiencia:
-        <strong>{{ orden.obtenerEficiencia() }}</strong>
-      </p>
-
-      <!-- Two-Way Binding directo -->
-      <label class="form-label">Modificar cantidad</label>
-
-      <input type="number" class="form-control mb-2" [(ngModel)]="orden.cantidad" />
-
-      <div class="progress mb-2">
+  <h4 class="mt-4 mb-3">Salas disponibles</h4>
+  <div class="row">
+    <div class="col-md-3 mb-3" *ngFor="let sala of salas">
+      <div class="card shadow-sm h-100">
         <div
-          class="progress-bar"
-          [style.width.%]="orden.obtenerPorcentajeUso()"
+          class="card-header text-white"
           [ngClass]="{
-            'bg-success': orden.obtenerPorcentajeUso() < 80,
-            'bg-danger': orden.obtenerPorcentajeUso() >= 80,
+            'bg-success': sala.puedeReservarse(),
+            'bg-danger': sala.enMantenimiento,
+            'bg-secondary': !sala.disponible && !sala.enMantenimiento,
           }"
         >
-          {{ orden.obtenerPorcentajeUso() | number: '1.0-0' }}%
+          {{ sala.nombreSala }}
+        </div>
+        <div class="card-body">
+          <p class="mb-1"><strong>Capacidad:</strong> {{ sala.capacidad }} personas</p>
+          <p class="mb-1"><strong>Ubicación:</strong> {{ sala.ubicacion }}</p>
+          <p class="mb-0">
+            <strong>Estado:</strong>
+            <span
+              class="badge ms-1"
+              [ngClass]="{
+                'bg-success': sala.puedeReservarse(),
+                'bg-danger': sala.enMantenimiento,
+                'bg-secondary': !sala.disponible && !sala.enMantenimiento,
+              }"
+            >
+              {{ sala.obtenerEstado() }}
+            </span>
+          </p>
         </div>
       </div>
+    </div>
+  </div>
 
-      <button class="btn btn-success me-2" (click)="iniciar(orden)">Iniciar</button>
+  <!-- ANTES
+  <label class="form-label">Modificar cantidad</label>
+  <input type="number" class="form-control mb-2" [(ngModel)]="orden.cantidad" />
+  <div class="progress mb-2">
+    <div class="progress-bar"
+      [style.width.%]="orden.obtenerPorcentajeUso()"
+      [ngClass]="{
+        'bg-success': orden.obtenerPorcentajeUso() < 80,
+        'bg-danger':  orden.obtenerPorcentajeUso() >= 80
+      }">
+      {{ orden.obtenerPorcentajeUso() | number: '1.0-0' }}%
+    </div>
+  </div>
+  <button class="btn btn-success me-2" (click)="iniciar(orden)">Iniciar</button>
+  <button class="btn btn-danger me-2"  (click)="finalizar(orden)">Finalizar</button>
+  -->
 
-      <!--  <button class="btn btn-info me-2" (click)="actualizarCantidad(orden)">
-        Actualizar Cantidad
-      </button> -->
+  <h4 class="mt-5 mb-3">Nueva Reserva</h4>
+  <div class="card shadow-sm p-4 mb-5">
+    <div class="row g-3">
+      <div class="col-md-4">
+        <label class="form-label">Nombre del usuario</label>
+        <input
+          type="text"
+          class="form-control"
+          placeholder="Ej. Juan Pérez"
+          [(ngModel)]="nombreUsuario"
+        />
+      </div>
 
-      <button class="btn btn-danger me-2" (click)="finalizar(orden)">Finalizar</button>
-      <!-- Implementación del bloque de control dee flujo @if-->
-      @if (orden.mensaje) {
-        <div class="alert alert-warning mt-3">
-          {{ orden.mensaje }}
-        </div>
-      }
+      <div class="col-md-4">
+        <label class="form-label">Sala</label>
+        <select class="form-select" [(ngModel)]="salaSeleccionada">
+          <option [ngValue]="null" disabled>-- Selecciona una sala --</option>
+          <option *ngFor="let sala of salas" [ngValue]="sala">
+            {{ sala.nombreSala }} ({{ sala.obtenerEstado() }})
+          </option>
+        </select>
+      </div>
+
+      <div class="col-md-4">
+        <label class="form-label">Fecha</label>
+        <input type="date" class="form-control" [(ngModel)]="fecha" />
+      </div>
+
+      <div class="col-md-3">
+        <label class="form-label">Hora de inicio</label>
+        <input type="time" class="form-control" [(ngModel)]="horaInicio" />
+      </div>
+
+      <div class="col-md-3">
+        <label class="form-label">Hora de fin</label>
+        <input type="time" class="form-control" [(ngModel)]="horaFin" />
+      </div>
+
+      <div class="col-md-6 d-flex align-items-end">
+        <button class="btn btn-primary w-100" (click)="agregarReserva()">Registrar Reserva</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── LISTA DE RESERVAS ──────────────────────────────────── -->
+  <h4 class="mb-3">Reservas registradas</h4>
+
+  @if (reservas.length === 0) {
+    <p class="text-muted">No hay reservas registradas aún.</p>
+  }
+
+  <div class="card mb-3 shadow-sm" *ngFor="let reserva of reservas">
+    <div class="card-header bg-primary text-white">
+      {{ reserva.sala.nombreSala }} — {{ reserva.nombreUsuario }}
+    </div>
+    <div class="card-body">
+      <p class="mb-1"><strong>Fecha:</strong> {{ reserva.fecha }}</p>
+      <p class="mb-1"><strong>Horario:</strong> {{ reserva.horaInicio }} – {{ reserva.horaFin }}</p>
+      <p class="mb-2"><strong>Duración:</strong> {{ reserva.obtenerDuracionMinutos() }} minutos</p>
+
+      <!-- AHORA: -->
+      <button class="btn btn-danger btn-sm" (click)="cancelarReserva(reserva.idReserva)">
+        Cancelar reserva
+      </button>
     </div>
   </div>
 </div>
